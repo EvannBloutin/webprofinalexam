@@ -1,0 +1,103 @@
+@model BookPageVm
+@{
+    var b = Model.Book;
+    ViewData["Title"] = b.Title;
+    ViewData["Active"] = "books";
+    var isLibrarian = User.IsLibrarian();
+}
+<a class="back" href="/books">@Html.Icon("back")Catalogue</a>
+<article class="detail">
+    <div class="detail-cover"><partial name="_Cover" model="b.Cover" /></div>
+    <div class="detail-main">
+        <p class="chip"><span class="dot" style="background:@b.CategoryColor"></span>@b.CategoryName</p>
+        <h1>@b.Title</h1>
+        <p class="by">@b.Author</p>
+        <div class="rate-line">
+            <partial name="_Stars" model="b.AvgRating" />
+            <span>@if (b.ReviewCount > 0){<strong>@Fmt.Rating(b.AvgRating)</strong> <text>from @b.ReviewCount @Fmt.Plural(b.ReviewCount, "review")</text>}else{<text>No review yet</text>}</span>
+        </div>
+        <p class="desc">@(string.IsNullOrWhiteSpace(Model.Description) ? "No description for this book yet." : Model.Description)</p>
+        <dl class="facts">
+            <div><dt>Published</dt><dd>@(b.PublishedYear?.ToString() ?? "n/a")</dd></div>
+            <div><dt>ISBN</dt><dd>@b.Isbn</dd></div>
+            <div><dt>Copies</dt><dd><span class="badge @(b.Available ? "badge-ok" : "badge-bad")">@b.CopiesAvailable of @b.CopiesTotal available</span></dd></div>
+            <div><dt>Borrowed</dt><dd>@b.LoanCount @(b.LoanCount == 1 ? "time" : "times")</dd></div>
+        </dl>
+
+        <div class="actions">
+            @if (Model.ActiveLoan != null)
+            {
+                <div class="inline-note @(Model.ActiveLoan.Overdue ? "is-bad" : "")">@Html.Icon("clock")You have this book. @(Model.ActiveLoan.Overdue ? "It is overdue." : "Due " + Fmt.Date(Model.ActiveLoan.DueAt))</div>
+                <form method="post" action="/loans/@Model.ActiveLoan.Id/return" asp-antiforgery="true"><input type="hidden" name="back" value="/books/@b.Id"><button class="btn btn-ghost" type="submit">@Html.Icon("return")Return it</button></form>
+            }
+            else if (Model.CanBorrow)
+            {
+                <form method="post" action="/books/@b.Id/borrow" asp-antiforgery="true"><button class="btn btn-primary" type="submit">@Html.Icon("book")Borrow for 14 days</button></form>
+            }
+            else if (Model.LimitReached && b.Available && !Model.HeldForOthers)
+            {
+                <span class="inline-note">@Html.Icon("alert")You reached the limit of @Rules.MaxActiveLoans active loans.</span>
+            }
+            else if (Model.MyReservation != null)
+            {
+                <div class="inline-note">@Html.Icon("bookmark")@(Model.MyReservation.Ready ? "Your reserved copy is ready." : $"You are number {Model.MyReservation.Position} in the queue.")</div>
+                <form method="post" action="/reservations/@Model.MyReservation.Id/cancel" asp-antiforgery="true"><input type="hidden" name="back" value="/books/@b.Id"><button class="btn btn-ghost" type="submit">Leave the queue</button></form>
+            }
+            else
+            {
+                if (Model.HeldForOthers){<span class="inline-note">@Html.Icon("bookmark")The last copy is held for a member in the queue.</span>}
+                <form method="post" action="/books/@b.Id/reserve" asp-antiforgery="true"><button class="btn btn-primary" type="submit">@Html.Icon("bookmark")Reserve this book</button></form>
+            }
+            <form method="post" action="/books/@b.Id/favorite" asp-antiforgery="true">
+                <button class="btn btn-ghost @(b.IsFavorite ? "is-fav" : "")" type="submit">@Html.Icon("heart")@(b.IsFavorite ? "In favorites" : "Add to favorites")</button></form>
+            @if (isLibrarian)
+            {
+                <a class="btn btn-ghost" href="/books/@b.Id/edit">@Html.Icon("edit")Edit</a>
+                <form method="post" action="/books/@b.Id/delete" asp-antiforgery="true" data-confirm="Delete this book and its loans, reviews and favorites?"><button class="btn btn-danger-ghost" type="submit">@Html.Icon("trash")Delete</button></form>
+            }
+        </div>
+    </div>
+</article>
+
+<section class="reviews" id="reviews">
+    <div class="card-h"><h2>Reviews <span class="muted">(@b.ReviewCount)</span></h2></div>
+    <div class="reviews-grid">
+        <form class="card review-form" method="post" action="/books/@b.Id/review" asp-antiforgery="true">
+            <h3>@(Model.MyReview == null ? "Write a review" : "Your review")</h3>
+            <fieldset class="rating">
+                <legend class="sr">Your rating</legend>
+                @for (var i = 5; i >= 1; i--)
+                {
+                    <input type="radio" id="r@(i)" name="Form.Rating" value="@i" checked="@(Model.Form.Rating == i)"><label for="r@(i)" title="@i @Fmt.Plural(i, "star")">&#9733;</label>
+                }
+            </fieldset>
+            <field for="Form.Comment" label="Comment (optional)" type="textarea" rows="3" placeholder="What did you think of it?" />
+            <button class="btn btn-primary" type="submit">@(Model.MyReview == null ? "Post review" : "Update my review")</button>
+        </form>
+        <div class="review-list">
+            @if (Model.Reviews.Count == 0){<div class="empty"><p>Be the first to review this book.</p></div>}
+            @foreach (var r in Model.Reviews)
+            {
+                <article class="review">
+                    <div class="review-h">
+                        <span class="avatar avatar-sm">@Fmt.Initials(r.UserName)</span>
+                        <div><strong>@r.UserName</strong><br><partial name="_Stars" model="(double)r.Rating" /> <small class="muted">@Fmt.Date(r.CreatedAt)</small></div>
+                        @if (r.UserId == User.GetUserId() || isLibrarian)
+                        {
+                            <form method="post" action="/reviews/@r.Id/delete" asp-antiforgery="true" data-confirm="Delete this review?"><button class="icon-btn icon-btn-sm" type="submit" aria-label="Delete review" title="Delete">@Html.Icon("trash")</button></form>
+                        }
+                    </div>
+                    @if (!string.IsNullOrEmpty(r.Comment)){<p>@r.Comment</p>}
+                </article>
+            }
+        </div>
+    </div>
+</section>
+
+@if (Model.Related.Count > 0)
+{
+    <section class="block">
+        <div class="card-h"><h2>More in @b.CategoryName</h2></div>
+        <div class="shelf shelf-4">@foreach (var r in Model.Related){<partial name="_BookCard" model="r" />}</div>
+    </section>
+}

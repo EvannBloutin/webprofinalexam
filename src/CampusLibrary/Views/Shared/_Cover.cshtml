@@ -1,0 +1,3 @@
+@model CoverVm
+@inject Microsoft.Extensions.Options.IOptions<LibraryOptions> Library
+<div class="cover p@(Model.Id % 4)" style="--c:@Model.Color"><span class="cover-t">@Fmt.Truncate(Model.Title, 52)</span><span class="cover-a">@Fmt.Truncate(Model.Author, 34)</span>@if (Library.Value.CoversOnline){if (!string.IsNullOrEmpty(Model.Url)){<img class="cover-img" loading="lazy" alt="" src="@Model.Url" onerror="this.remove()">}else if (!string.IsNullOrEmpty(Model.Isbn)){<img class="cover-img" loading="lazy" alt="" src="https://covers.openlibrary.org/b/isbn/@(Uri.EscapeDataString(Model.Isbn))-M.jpg?default=false" onerror="this.remove()">}}</div>

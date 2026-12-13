@@ -1,0 +1,51 @@
+@model BooksIndexVm
+@{
+    var isFavorites = Model.Title == "Favorites";
+    ViewData["Title"] = Model.Title;
+    ViewData["Active"] = isFavorites ? "favorites" : "books";
+    var basePath = isFavorites ? "/favorites" : "/books";
+    var total = Model.Result.Total;
+}
+<div class="ph">
+    <div>
+        <h1>@Model.Title</h1>
+        @if (isFavorites){<p class="muted">@total @Fmt.Plural(total, "book") in your wish list</p>}
+        else{<p class="muted">@total @Fmt.Plural(total, "book") @(Model.Filtered ? "match your filters" : "on the shelves")</p>}
+    </div>
+    @if (User.IsLibrarian() && !isFavorites){<a class="btn btn-primary" href="/books/new">@Html.Icon("plus")Add a book</a>}
+</div>
+
+<form class="filters" method="get" action="@basePath">
+    <label class="search">@Html.Icon("search")<span class="sr">Search</span><input type="search" name="q" value="@Model.Query.Q" placeholder="Title, author or ISBN"></label>
+    <label class="sel"><span class="sr">Category</span>
+        <select name="category">
+            <option value="0">All categories</option>
+            @foreach (var c in Model.Categories){<option value="@c.Id" selected="@(Model.Query.Category == c.Id)">@c.Name</option>}
+        </select></label>
+    <label class="sel"><span class="sr">Sort by</span>
+        <select name="sort">
+            <option value="" selected="@string.IsNullOrEmpty(Model.Query.Sort)">Newest first</option>
+            <option value="title" selected="@(Model.Query.Sort == "title")">Title A-Z</option>
+            <option value="author" selected="@(Model.Query.Sort == "author")">Author A-Z</option>
+            <option value="year" selected="@(Model.Query.Sort == "year")">Publication year</option>
+            <option value="rating" selected="@(Model.Query.Sort == "rating")">Best rated</option>
+            <option value="popular" selected="@(Model.Query.Sort == "popular")">Most borrowed</option>
+        </select></label>
+    <label class="check"><input type="checkbox" name="available" value="true" checked="@Model.Query.Available"> Available only</label>
+    <button class="btn btn-primary" type="submit">Apply</button>
+    @if (Model.Touched){<a class="btn btn-ghost" href="@basePath">Reset</a>}
+</form>
+
+@if (total == 0)
+{
+    <div class="empty empty-lg">
+        <h2>@(isFavorites && !Model.Touched ? "No favorite yet" : "No book found")</h2>
+        <p>@(isFavorites && !Model.Touched ? "Use the heart button on a book page to keep it here." : "Try another keyword, or remove a filter.")</p>
+        <a class="btn btn-ghost" href="@(isFavorites && !Model.Touched ? "/books" : basePath)">@(isFavorites && !Model.Touched ? "Browse the catalogue" : "Show every book")</a>
+    </div>
+}
+else
+{
+    <div class="shelf">@foreach (var b in Model.Result.Items){<partial name="_BookCard" model="b" />}</div>
+    <partial name="_Pager" model="new PagerVm(Model.Result.Page, Model.Result.Pages, basePath, Model.QueryString)" />
+}

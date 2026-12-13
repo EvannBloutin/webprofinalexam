@@ -1,0 +1,111 @@
+@model DashboardVm
+@{
+    ViewData["Title"] = "Dashboard";
+    ViewData["Active"] = "dashboard";
+    var isLibrarian = User.IsLibrarian();
+}
+<section class="hello">
+    <div>
+        <h1>@Model.Greeting, @User.FirstName()</h1>
+        <p class="lead">
+            @if (Model.MyOverdue > 0){<text>You have <strong>@Model.MyOverdue</strong> overdue @Fmt.Plural(Model.MyOverdue, "book"). Please return @(Model.MyOverdue > 1 ? "them" : "it") soon to stop the fine.</text>}
+            else if (Model.MyActive > 0){<text>You have <strong>@Model.MyActive</strong> @Fmt.Plural(Model.MyActive, "book") on your desk. Nothing is overdue.</text>}
+            else{<text>Your desk is empty. Find something to read in the catalogue.</text>}
+        </p>
+    </div>
+    <dl class="nums">
+        <div><dt>On loan</dt><dd>@Model.MyActive</dd></div>
+        <div><dt>Overdue</dt><dd class="@(Model.MyOverdue > 0 ? "bad" : "")">@Model.MyOverdue</dd></div>
+        <div><dt>Returned</dt><dd>@Model.MyReturned</dd></div>
+        <div><dt>Favorites</dt><dd>@Model.MyFavorites</dd></div>
+    </dl>
+</section>
+
+@foreach (var h in Model.ReadyHolds)
+{
+    <div class="banner banner-hot">@Html.Icon("bookmark")<span><strong>@h.BookTitle</strong> is ready for you. Borrow it before someone else does.</span>
+        <a class="btn btn-sm btn-primary" href="/books/@h.BookId">Open the book</a></div>
+}
+
+<div class="cols">
+    <section class="card">
+        <div class="card-h"><h2>On your desk</h2><a class="link" href="/loans">All loans</a></div>
+        @if (Model.MyLoans.Count == 0)
+        {
+            <div class="empty"><p>No book on loan right now.</p><a class="btn btn-primary btn-sm" href="/books">@Html.Icon("search")Browse the catalogue</a></div>
+        }
+        else
+        {
+            <ul class="desk">
+                @foreach (var l in Model.MyLoans)
+                {
+                    <li>
+                        <a class="desk-cover" href="/books/@l.BookId"><partial name="_Cover" model="l.Cover" /></a>
+                        <div class="desk-txt">
+                            <a href="/books/@l.BookId"><strong>@l.BookTitle</strong></a>
+                            <span class="muted">@l.BookAuthor</span>
+                            @if (l.Overdue){<span class="badge badge-bad">Overdue by @l.OverdueDays @Fmt.Plural(l.OverdueDays, "day") &middot; fine @Fmt.Money(l.Fine)</span>}
+                            else if (l.DueSoon){<span class="badge badge-warn">@(l.DaysLeft == 0 ? "Due today" : $"Due in {l.DaysLeft} {Fmt.Plural(l.DaysLeft, "day")}")</span>}
+                            else{<span class="badge badge-ok">Due @Fmt.Date(l.DueAt)</span>}
+                        </div>
+                        <form method="post" action="/loans/@l.Id/return" asp-antiforgery="true"><input type="hidden" name="back" value="/dashboard"><button class="btn btn-ghost btn-sm" type="submit">@Html.Icon("return")Return</button></form>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+
+    <section class="card">
+        <div class="card-h"><h2>Announcements</h2><a class="link" href="/announcements">All</a></div>
+        @if (Model.Announcements.Count == 0){<div class="empty"><p>No announcement.</p></div>}
+        @foreach (var a in Model.Announcements)
+        {
+            <article class="note">
+                <h3>@if (a.Pinned){<span class="pin" title="Pinned">@Html.Icon("pin")</span>}@a.Title</h3>
+                <p>@Fmt.Truncate(a.Body, 150)</p>
+                <small class="muted">@Fmt.Date(a.CreatedAt) &middot; @a.AuthorName</small>
+            </article>
+        }
+    </section>
+</div>
+
+@if (isLibrarian)
+{
+    <section class="strip" aria-label="Library figures">
+        <div><strong>@Model.Books</strong><span>titles (@Model.Copies copies)</span></div>
+        <div><strong>@Model.Categories</strong><span>categories</span></div>
+        <div><strong>@Model.Members</strong><span>accounts</span></div>
+        <div><strong>@Model.ActiveLoans</strong><span>books out</span></div>
+        <div><strong class="@(Model.OverdueLoans > 0 ? "bad" : "")">@Model.OverdueLoans</strong><span>overdue</span></div>
+    </section>
+}
+
+<div class="cols cols-even">
+    <section class="card">
+        <div class="card-h"><h2>Loans by category</h2></div>
+        <ul class="hbars">
+            @foreach (var m in Model.ByCategory)
+            {
+                <li><span class="hb-l">@m.Label</span><span class="hb-track"><span class="hb-fill" style="width:@(Fmt.Pct(m.Count, Model.MaxCategory))%;background:@m.Color"></span></span><span class="hb-n">@m.Count</span></li>
+            }
+        </ul>
+    </section>
+    <section class="card">
+        <div class="card-h"><h2>Loans per month</h2><span class="muted">last 6 months</span></div>
+        <div class="vbars">
+            @foreach (var m in Model.ByMonth)
+            {
+                <div class="vb"><span class="vb-wrap"><span class="vb-bar" style="height:@(Fmt.Pct(m.Count, Model.MaxMonth))%"></span></span><span class="vb-n">@m.Count</span><span class="vb-l">@m.Label</span></div>
+            }
+        </div>
+    </section>
+</div>
+
+<section class="block">
+    <div class="card-h"><h2>Most borrowed</h2><a class="link" href="/books?sort=popular">See more</a></div>
+    <div class="shelf shelf-5">@foreach (var b in Model.Popular){<partial name="_BookCard" model="b" />}</div>
+</section>
+<section class="block">
+    <div class="card-h"><h2>Recently added</h2><a class="link" href="/books">Full catalogue</a></div>
+    <div class="shelf shelf-6">@foreach (var b in Model.Recent){<partial name="_BookCard" model="b" />}</div>
+</section>

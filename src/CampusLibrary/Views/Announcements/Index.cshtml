@@ -1,0 +1,30 @@
+@model List<AnnouncementRowVm>
+@{
+    ViewData["Title"] = "Announcements";
+    ViewData["Active"] = "announcements";
+    var isLibrarian = User.IsLibrarian();
+}
+<div class="ph">
+    <div><h1>Announcements</h1><p class="muted">News and opening hours from the library team.</p></div>
+    @if (isLibrarian){<a class="btn btn-primary" href="/announcements/new">@Html.Icon("plus")New announcement</a>}
+</div>
+@if (Model.Count == 0){<div class="empty empty-lg"><h2>No announcement</h2><p>Nothing has been published yet.</p></div>}
+<div class="notes">
+    @foreach (var a in Model)
+    {
+        <article class="card note-lg @(a.Pinned ? "is-pinned" : "")">
+            <div class="note-h">
+                <h2>@if (a.Pinned){<span class="pin" title="Pinned">@Html.Icon("pin")</span>}@a.Title</h2>
+                @if (isLibrarian)
+                {
+                    <div class="row-actions">
+                        <a class="btn btn-ghost btn-sm" href="/announcements/@a.Id/edit">@Html.Icon("edit")Edit</a>
+                        <form method="post" action="/announcements/@a.Id/delete" asp-antiforgery="true" data-confirm="Delete this announcement?"><button class="btn btn-danger-ghost btn-sm" type="submit">@Html.Icon("trash")Delete</button></form>
+                    </div>
+                }
+            </div>
+            <p>@a.Body</p>
+            <small class="muted">@Fmt.Date(a.CreatedAt) &middot; @a.AuthorName</small>
+        </article>
+    }
+</div>

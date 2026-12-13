@@ -1,0 +1,32 @@
+@model SidebarModel
+@{
+    string Cls(string key) => Model.Active == key ? "nav-link is-active" : "nav-link";
+    var isLibrarian = User.IsLibrarian();
+}
+<aside class="side" id="side">
+    <a class="brand" href="/dashboard">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="brand-name">Campus Library</span>
+    </a>
+    <nav class="nav" aria-label="Main">
+        <a class="@Cls("dashboard")" href="/dashboard">@Html.Icon("home")Dashboard</a>
+        <a class="@Cls("books")" href="/books">@Html.Icon("book")Catalogue</a>
+        <a class="@Cls("loans")" href="/loans">@Html.Icon("clock")@(isLibrarian ? "Loans" : "My loans")@if (Model.ActiveLoans > 0){<span class="count">@Model.ActiveLoans</span>}</a>
+        <a class="@Cls("reservations")" href="/reservations">@Html.Icon("bookmark")@("Reservations")@if (Model.ReadyHolds > 0){<span class="count count-hot" title="Ready to borrow">@Model.ReadyHolds</span>}</a>
+        <a class="@Cls("favorites")" href="/favorites">@Html.Icon("heart")Favorites</a>
+        <a class="@Cls("announcements")" href="/announcements">@Html.Icon("bell")Announcements</a>
+        @if (isLibrarian)
+        {
+            <p class="nav-sep">Librarian</p>
+            <a class="@Cls("categories")" href="/categories">@Html.Icon("layers")Categories</a>
+            <a class="@Cls("members")" href="/members">@Html.Icon("users")Members</a>
+        }
+    </nav>
+    <div class="side-foot">
+        <a class="me @(Model.Active == "profile" ? "is-active" : "")" href="/profile">
+            <span class="avatar">@User.Initials()</span>
+            <span class="me-txt"><strong>@User.DisplayName()</strong><small>@(isLibrarian ? "Librarian" : "Member")</small></span>
+        </a>
+        <form method="post" action="/logout" asp-antiforgery="true"><button class="icon-btn" type="submit" title="Log out" aria-label="Log out">@Html.Icon("logout")</button></form>
+    </div>
+</aside>

@@ -1,0 +1,25 @@
+@model BookFormVm
+@{
+    var isNew = Model.Id == 0;
+    ViewData["Title"] = isNew ? "Add a book" : "Edit book";
+    ViewData["Active"] = "books";
+    var categories = ViewData["Categories"] as IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>;
+}
+<a class="back" href="@(isNew ? "/books" : $"/books/{Model.Id}")">@Html.Icon("back")@(isNew ? "Catalogue" : "Back to the book")</a>
+<div class="ph"><div><h1>@(isNew ? "Add a book" : "Edit book")</h1><p class="muted">Fields marked with * are required.</p></div></div>
+<form class="card form" method="post" action="@(isNew ? "/books/new" : $"/books/{Model.Id}/edit")" asp-antiforgery="true" novalidate>
+    <div class="form-grid">
+        <field for="Title" label="Title" required="true" />
+        <field for="Author" label="Author(s)" required="true" />
+        <field for="Isbn" label="ISBN" hint="ISBN-10 or ISBN-13, hyphens allowed." required="true" />
+        <field for="CategoryId" label="Category" type="select" items="categories" required="true" />
+        <field for="PublishedYear" label="Publication year" type="number" min="1000" max="@(DateTime.Now.Year + 1)" />
+        <field for="CopiesTotal" label="Number of copies" type="number" min="1" max="999" required="true" />
+    </div>
+    <field for="CoverUrl" label="Cover image link (optional)" type="url" placeholder="https://..." hint="Leave empty to use the generated cover (or the real one found from the ISBN)." />
+    <field for="Description" label="Description (optional)" type="textarea" rows="5" />
+    <div class="form-actions">
+        <button class="btn btn-primary" type="submit">@(isNew ? "Add to the catalogue" : "Save changes")</button>
+        <a class="btn btn-ghost" href="@(isNew ? "/books" : $"/books/{Model.Id}")">Cancel</a>
+    </div>
+</form>

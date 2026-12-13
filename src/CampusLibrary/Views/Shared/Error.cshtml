@@ -1,0 +1,12 @@
+@model ErrorVm
+@{
+    ViewData["Title"] = Model.Title;
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    if (!signedIn) { Layout = "_AuthLayout"; }
+}
+<div class="empty empty-lg" style="@(signedIn ? "" : "max-width:520px;margin:12vh auto;background:#fff;border-radius:12px")">
+    <p class="err-code">@Model.Code</p>
+    <h1>@Model.Title</h1>
+    <p>@Model.Message</p>
+    <a class="btn btn-primary" href="@(signedIn ? "/dashboard" : "/login")">@(signedIn ? "Back to the dashboard" : "Go to the login page")</a>
+</div>

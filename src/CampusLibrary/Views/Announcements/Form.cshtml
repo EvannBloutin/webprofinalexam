@@ -1,0 +1,17 @@
+@model AnnouncementFormVm
+@{
+    var isNew = Model.Id == 0;
+    ViewData["Title"] = isNew ? "New announcement" : "Edit announcement";
+    ViewData["Active"] = "announcements";
+}
+<a class="back" href="/announcements">@Html.Icon("back")Announcements</a>
+<div class="ph"><div><h1>@(isNew ? "New announcement" : "Edit announcement")</h1></div></div>
+<form class="card form" method="post" action="@(isNew ? "/announcements/new" : $"/announcements/{Model.Id}/edit")" asp-antiforgery="true" novalidate>
+    <field for="Title" label="Title" required="true" />
+    <field for="Body" label="Message" type="textarea" rows="6" required="true" />
+    <div class="field"><label class="check"><input type="checkbox" name="Pinned" value="true" checked="@Model.Pinned"> Pin this announcement at the top</label></div>
+    <div class="form-actions">
+        <button class="btn btn-primary" type="submit">@(isNew ? "Publish" : "Save changes")</button>
+        <a class="btn btn-ghost" href="/announcements">Cancel</a>
+    </div>
+</form>

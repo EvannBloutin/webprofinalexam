@@ -1,0 +1,21 @@
+@model ProfilePageVm
+@{
+    ViewData["Title"] = "My profile";
+    ViewData["Active"] = "profile";
+}
+<div class="ph"><div><h1>My profile</h1><p class="muted">@(User.IsLibrarian() ? "Librarian" : "Member") account</p></div></div>
+<div class="cols cols-even">
+    <form class="card form" method="post" action="/profile" asp-antiforgery="true" novalidate>
+        <h2>Personal details</h2>
+        <field for="Profile.Name" label="Full name" autocomplete="name" required="true" />
+        <field for="Profile.Email" label="E-mail" type="email" autocomplete="username" required="true" />
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Save changes</button></div>
+    </form>
+    <form class="card form" method="post" action="/profile/password" asp-antiforgery="true" novalidate>
+        <h2>Change my password</h2>
+        <field for="Change.Current" label="Current password" type="password" autocomplete="current-password" required="true" />
+        <field for="Change.Password" label="New password" type="password" autocomplete="new-password" hint="At least 8 characters." required="true" />
+        <field for="Change.ConfirmPassword" label="Repeat the new password" type="password" autocomplete="new-password" required="true" />
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Change password</button></div>
+    </form>
+</div>

@@ -1,0 +1,74 @@
+@model LoansIndexVm
+@{
+    var isLibrarian = User.IsLibrarian();
+    ViewData["Title"] = isLibrarian ? "Loans" : "My loans";
+    ViewData["Active"] = "loans";
+    var backUrl = $"/loans?status={Model.Status}{Model.ScopeQuery}";
+}
+<div class="ph">
+    <div><h1>@(Model.ScopeAll ? "All loans" : "My loans")</h1>
+        <p class="muted">Loans last @Rules.LoanDays days and can be renewed twice. A late book costs @Fmt.Money(Rules.FinePerDay) per day.</p></div>
+    @if (isLibrarian)
+    {
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+            <div class="seg"><a class="@(Model.ScopeAll ? "is-on" : "")" href="/loans?status=@Model.Status">Everyone</a><a class="@(Model.ScopeAll ? "" : "is-on")" href="/loans?scope=mine&amp;status=@Model.Status">Mine</a></div>
+            <a class="btn btn-ghost btn-sm" href="/loans/export">@Html.Icon("download")Export CSV</a>
+        </div>
+    }
+</div>
+<div class="tabs" role="tablist">
+    <a class="@(Model.Status == "all" ? "is-on" : "")" href="/loans?status=all@(Model.ScopeQuery)">All</a>
+    <a class="@(Model.Status == "active" ? "is-on" : "")" href="/loans?status=active@(Model.ScopeQuery)">Active</a>
+    <a class="@(Model.Status == "overdue" ? "is-on" : "")" href="/loans?status=overdue@(Model.ScopeQuery)">Overdue</a>
+    <a class="@(Model.Status == "returned" ? "is-on" : "")" href="/loans?status=returned@(Model.ScopeQuery)">Returned</a>
+</div>
+@if (Model.Result.Total == 0)
+{
+    <div class="empty empty-lg"><h2>No loan here</h2><p>Nothing matches this filter yet.</p><a class="btn btn-primary" href="/books">Browse the catalogue</a></div>
+}
+else
+{
+    <div class="card table-wrap">
+        <table class="tbl">
+            <thead><tr><th>Book</th>@if (Model.ScopeAll){<th>Member</th>}<th>Borrowed</th><th>Due</th><th>Status</th><th class="actions-h"><span class="sr">Actions</span></th></tr></thead>
+            <tbody>
+            @foreach (var l in Model.Result.Items)
+            {
+                <tr>
+                    <td><div class="bcell"><a class="thumb" href="/books/@l.BookId"><partial name="_Cover" model="l.Cover" /></a>
+                        <span><a href="/books/@l.BookId"><strong>@l.BookTitle</strong></a><br><small class="muted">@l.BookAuthor</small></span></div></td>
+                    @if (Model.ScopeAll){<td>@l.UserName</td>}
+                    <td>@Fmt.Date(l.BorrowedAt)</td>
+                    <td>@Fmt.Date(l.DueAt)@if (l.Renewals > 0){<br><small class="muted">renewed @(l.Renewals)&times;</small>}</td>
+                    <td>
+                        @if (l.Status == "RETURNED")
+                        {
+                            <span class="badge badge-ok">Returned</span><br><small class="muted">@Fmt.Date(l.ReturnedAt)</small>
+                            @if (l.Fine > 0){<small class="bad-text">&middot; late @Fmt.Money(l.Fine)</small>}
+                        }
+                        else if (l.Status == "OVERDUE"){<span class="badge badge-bad">Overdue @(l.OverdueDays)d</span><br><small class="bad-text">Fine @Fmt.Money(l.Fine)</small>}
+                        else if (l.DueSoon){<span class="badge badge-warn">Due soon</span>}
+                        else{<span class="badge badge-info">On loan</span>}
+                    </td>
+                    <td class="row-actions">
+                        @if (l.Active)
+                        {
+                            if (l.CanRenew)
+                            {
+                                <form method="post" action="/loans/@l.Id/renew" asp-antiforgery="true"><input type="hidden" name="back" value="@backUrl"><button class="btn btn-ghost btn-sm" type="submit">@Html.Icon("refresh")Renew</button></form>
+                            }
+                            <form method="post" action="/loans/@l.Id/return" asp-antiforgery="true"><input type="hidden" name="back" value="@backUrl"><button class="btn btn-primary btn-sm" type="submit">@Html.Icon("return")Return</button></form>
+                        }
+                        @if (isLibrarian)
+                        {
+                            <form method="post" action="/loans/@l.Id/delete" asp-antiforgery="true" data-confirm="Delete this loan record?"><input type="hidden" name="back" value="@backUrl"><button class="icon-btn icon-btn-sm" type="submit" aria-label="Delete loan" title="Delete record">@Html.Icon("trash")</button></form>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    var pager = new PagerVm(Model.Result.Page, Model.Result.Pages, "/loans", $"status={Model.Status}{Model.ScopeQuery}");
+    <partial name="_Pager" model="pager" />
+}

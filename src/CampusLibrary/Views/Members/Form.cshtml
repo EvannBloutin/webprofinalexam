@@ -1,0 +1,22 @@
+@model MemberFormVm
+@{
+    var isNew = Model.Id == 0;
+    ViewData["Title"] = isNew ? "New account" : "Edit account";
+    ViewData["Active"] = "members";
+}
+<a class="back" href="/members">@Html.Icon("back")Members</a>
+<div class="ph"><div><h1>@(isNew ? "New account" : "Edit account")</h1></div></div>
+<form class="card form form-narrow" method="post" action="@(isNew ? "/members/new" : $"/members/{Model.Id}/edit")" asp-antiforgery="true" novalidate>
+    <field for="Name" label="Full name" required="true" />
+    <field for="Email" label="E-mail" type="email" required="true" />
+    <field for="Password" label="@(isNew ? "Password" : "New password")" type="password" autocomplete="new-password" required="@isNew"
+           hint="@(isNew ? "At least 8 characters." : "Leave empty to keep the current password.")" />
+    <div class="field @(ViewData.ModelState.ContainsKey("IsAdmin") ? "has-error" : "")">
+        <label class="check"><input type="checkbox" name="IsAdmin" value="true" checked="@Model.IsAdmin"> Librarian (can manage books, categories, members and announcements)</label>
+        @if (ViewData.ModelState.TryGetValue("IsAdmin", out var roleEntry) && roleEntry.Errors.Count > 0){<p class="err" role="alert">@roleEntry.Errors[0].ErrorMessage</p>}
+    </div>
+    <div class="form-actions">
+        <button class="btn btn-primary" type="submit">@(isNew ? "Create account" : "Save changes")</button>
+        <a class="btn btn-ghost" href="/members">Cancel</a>
+    </div>
+</form>

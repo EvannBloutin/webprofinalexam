@@ -1,0 +1,17 @@
+@model RegisterVm
+@{
+    ViewData["Title"] = "Create an account";
+    Layout = "_AuthLayout";
+}
+<section class="auth-card">
+    <h1>Create an account</h1>
+    <p class="muted">Join the library to borrow, reserve and review books.</p>
+    <form method="post" action="/register" asp-antiforgery="true" novalidate>
+        <field for="Name" label="Full name" autocomplete="name" required="true" />
+        <field for="Email" label="E-mail" type="email" autocomplete="username" required="true" />
+        <field for="Password" label="Password" type="password" autocomplete="new-password" hint="At least 8 characters." required="true" />
+        <field for="ConfirmPassword" label="Repeat the password" type="password" autocomplete="new-password" required="true" />
+        <button class="btn btn-primary btn-block" type="submit">Create my account</button>
+    </form>
+    <p class="auth-alt">Already registered? <a href="/login">Log in</a></p>
+</section>

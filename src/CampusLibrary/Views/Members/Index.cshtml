@@ -1,0 +1,40 @@
+@model MembersIndexVm
+@{
+    ViewData["Title"] = "Members";
+    ViewData["Active"] = "members";
+    var me = User.GetUserId();
+}
+<div class="ph">
+    <div><h1>Members</h1><p class="muted">@Model.Result.Total @Fmt.Plural(Model.Result.Total, "account")</p></div>
+    <a class="btn btn-primary" href="/members/new">@Html.Icon("plus")New account</a>
+</div>
+<form class="filters" method="get" action="/members">
+    <label class="search">@Html.Icon("search")<span class="sr">Search</span><input type="search" name="q" value="@Model.Q" placeholder="Name or e-mail"></label>
+    <button class="btn btn-primary" type="submit">Search</button>
+    @if (!string.IsNullOrEmpty(Model.Q)){<a class="btn btn-ghost" href="/members">Reset</a>}
+</form>
+<div class="card table-wrap">
+    <table class="tbl">
+        <thead><tr><th>Member</th><th>Role</th><th class="num">Active loans</th><th>Joined</th><th class="actions-h"><span class="sr">Actions</span></th></tr></thead>
+        <tbody>
+        @foreach (var m in Model.Result.Items)
+        {
+            <tr>
+                <td><div class="bcell"><span class="avatar">@m.Initials</span><span><strong>@m.Name</strong><br><small class="muted">@m.Email</small></span></div></td>
+                <td><span class="badge @(m.IsAdmin ? "badge-info" : "badge-muted")">@m.Role</span></td>
+                <td class="num">@m.ActiveLoans</td>
+                <td>@Fmt.Date(m.CreatedAt)</td>
+                <td class="row-actions">
+                    <a class="btn btn-ghost btn-sm" href="/members/@m.Id/edit">@Html.Icon("edit")Edit</a>
+                    @if (m.Id != me)
+                    {
+                        <form method="post" action="/members/@m.Id/delete" asp-antiforgery="true" data-confirm="Delete the account of @m.Name? Their reviews and favorites are deleted too."><button class="btn btn-danger-ghost btn-sm" type="submit">@Html.Icon("trash")Delete</button></form>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+@{ var pager = new PagerVm(Model.Result.Page, Model.Result.Pages, "/members", $"q={Uri.EscapeDataString(Model.Q ?? "")}"); }
+<partial name="_Pager" model="pager" />

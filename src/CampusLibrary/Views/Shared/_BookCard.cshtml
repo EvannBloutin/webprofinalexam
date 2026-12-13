@@ -1,0 +1,14 @@
+@model BookCardVm
+<a class="bk" href="/books/@Model.Id">
+    <span class="bk-cover">
+        <partial name="_Cover" model="Model.Cover" />
+        <span class="bk-stock @(Model.Available ? "ok" : "none")">@(Model.Available ? $"{Model.CopiesAvailable} left" : "On loan")</span>
+        @if (Model.IsFavorite){<span class="bk-fav" title="In your favorites">@Html.Icon("heart")</span>}
+    </span>
+    <span class="bk-title">@Model.Title</span>
+    <span class="bk-author">@Model.Author@(Model.PublishedYear != null ? ", " + Model.PublishedYear : "")</span>
+    <span class="bk-meta">
+        <span class="dot" style="background:@Model.CategoryColor"></span><span class="bk-cat">@Model.CategoryName</span>
+        @if (Model.ReviewCount > 0){<span class="bk-rate"><partial name="_Stars" model="Model.AvgRating" /> @Fmt.Rating(Model.AvgRating)</span>}
+    </span>
+</a>

@@ -1,0 +1,17 @@
+@model CategoryFormVm
+@{
+    var isNew = Model.Id == 0;
+    ViewData["Title"] = isNew ? "New category" : "Edit category";
+    ViewData["Active"] = "categories";
+}
+<a class="back" href="/categories">@Html.Icon("back")Categories</a>
+<div class="ph"><div><h1>@(isNew ? "New category" : "Edit category")</h1></div></div>
+<form class="card form form-narrow" method="post" action="@(isNew ? "/categories/new" : $"/categories/{Model.Id}/edit")" asp-antiforgery="true" novalidate>
+    <field for="Name" label="Name" required="true" />
+    <field for="Description" label="Description (optional)" type="textarea" rows="3" />
+    <field for="Color" label="Colour" type="color" hint="Used for the covers, charts and badges of the books of this category." required="true" />
+    <div class="form-actions">
+        <button class="btn btn-primary" type="submit">@(isNew ? "Create category" : "Save changes")</button>
+        <a class="btn btn-ghost" href="/categories">Cancel</a>
+    </div>
+</form>

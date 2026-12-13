@@ -1,0 +1,16 @@
+@model PagerVm
+@if (Model.Pages > 1)
+{
+    string Href(int p) => $"{Model.Path}?{Model.Query}{(string.IsNullOrEmpty(Model.Query) ? "" : "&")}page={p}";
+    <nav class="pager" aria-label="Pagination">
+        @if (Model.Page > 1){<a class="pg" href="@Href(Model.Page - 1)" aria-label="Previous page">&lsaquo;</a>}else{<span class="pg is-off">&lsaquo;</span>}
+        @for (var p = 1; p <= Model.Pages; p++)
+        {
+            var gap = p - Model.Page;
+            if (p == Model.Page){<span class="pg is-on" aria-current="page">@p</span>}
+            else if (p == 1 || p == Model.Pages || (gap >= -1 && gap <= 1)){<a class="pg" href="@Href(p)">@p</a>}
+            else if (gap == -2 || gap == 2){<span class="pg is-off">&hellip;</span>}
+        }
+        @if (Model.Page < Model.Pages){<a class="pg" href="@Href(Model.Page + 1)" aria-label="Next page">&rsaquo;</a>}else{<span class="pg is-off">&rsaquo;</span>}
+    </nav>
+}

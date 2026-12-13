@@ -1,0 +1,35 @@
+@model LoginVm
+@{
+    ViewData["Title"] = "Log in";
+    Layout = "_AuthLayout";
+    var formError = ViewData.ModelState.TryGetValue(string.Empty, out var fe) ? fe.Errors.FirstOrDefault()?.ErrorMessage : null;
+}
+<div class="auth">
+    <section class="auth-art" aria-hidden="true">
+        <div class="auth-brand"><span class="brand-mark"><i></i><i></i><i></i></span><span class="brand-name">Campus Library</span></div>
+        <div class="spines">
+            <b style="--h:72%;--c:#4C5BD4"></b><b style="--h:58%;--c:#F2A93B"></b><b style="--h:86%;--c:#D6456F"></b><b style="--h:64%;--c:#1F8A8A"></b>
+            <b style="--h:78%;--c:#7A4BA8"></b><b style="--h:52%;--c:#F6F7FB"></b><b style="--h:90%;--c:#3E8E4F"></b><b style="--h:68%;--c:#D98E1F"></b><b style="--h:80%;--c:#4C5BD4"></b>
+        </div>
+        <p class="auth-tag">Borrow, reserve and review the books of your campus library.</p>
+    </section>
+    <section class="auth-card">
+        <h1>Log in</h1>
+        <p class="muted">Welcome back. Enter your e-mail and password.</p>
+        @if (formError != null){<p class="form-error" role="alert">@Html.Icon("alert")@formError</p>}
+        <form method="post" action="/login" asp-antiforgery="true" novalidate>
+            <input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl">
+            <field for="Email" label="E-mail" type="email" autocomplete="username" required="true" />
+            <field for="Password" label="Password" type="password" autocomplete="current-password" required="true" />
+            <p><label class="check"><input type="checkbox" name="RememberMe" value="true" @(Model.RememberMe ? "checked" : "")> Keep me logged in on this device</label></p>
+            <button class="btn btn-primary btn-block" type="submit">Log in</button>
+        </form>
+        <p class="auth-alt">No account yet? <a href="/register">Create one</a></p>
+        <div class="demo">
+            <strong>Demo accounts</strong>
+            <span>Librarian: <code>admin@library.test</code></span>
+            <span>Member: <code>member@library.test</code></span>
+            <span>Password for both: <code>password</code></span>
+        </div>
+    </section>
+</div>

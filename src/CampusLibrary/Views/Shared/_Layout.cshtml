@@ -1,0 +1,31 @@
+@{
+    var active = ViewData["Active"] as string;
+    var flashType = TempData["FlashType"] as string;
+    var flashMessage = TempData["FlashMessage"] as string;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <partial name="_Head" />
+</head>
+<body class="app-body">
+<div class="shell">
+    @await Component.InvokeAsync("Sidebar", new { active })
+    <div class="content">
+        <header class="topbar">
+            <button class="icon-btn" type="button" id="menu-btn" aria-label="Open menu" aria-controls="side">@Html.Icon("menu")</button>
+            <a class="brand brand-sm" href="/dashboard"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="brand-name">Campus Library</span></a>
+        </header>
+        <main class="main" id="main">
+            @if (!string.IsNullOrEmpty(flashMessage))
+            {
+                <div class="flash flash-@(flashType ?? "info")" role="status">@Html.Icon(flashType == "error" ? "alert" : "check")<span>@flashMessage</span></div>
+            }
+            @RenderBody()
+        </main>
+        <footer class="foot">Campus Library &middot; Web Programming &middot; Built with ASP.NET Core MVC and Entity Framework Core</footer>
+    </div>
+</div>
+<script src="~/js/app.js" asp-append-version="true" defer></script>
+</body>
+</html>

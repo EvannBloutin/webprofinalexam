@@ -1,0 +1,28 @@
+@model List<CategoryRowVm>
+@{
+    ViewData["Title"] = "Categories";
+    ViewData["Active"] = "categories";
+}
+<div class="ph">
+    <div><h1>Categories</h1><p class="muted">Shelves of the library. A category that still holds books cannot be deleted.</p></div>
+    <a class="btn btn-primary" href="/categories/new">@Html.Icon("plus")New category</a>
+</div>
+<div class="card table-wrap">
+    <table class="tbl">
+        <thead><tr><th>Category</th><th>Description</th><th class="num">Books</th><th class="actions-h"><span class="sr">Actions</span></th></tr></thead>
+        <tbody>
+        @foreach (var c in Model)
+        {
+            <tr>
+                <td><span class="swatch" style="background:@c.Color"></span><a href="/books?category=@c.Id"><strong>@c.Name</strong></a></td>
+                <td class="muted">@c.Description</td>
+                <td class="num">@c.BookCount</td>
+                <td class="row-actions">
+                    <a class="btn btn-ghost btn-sm" href="/categories/@c.Id/edit">@Html.Icon("edit")Edit</a>
+                    <form method="post" action="/categories/@c.Id/delete" asp-antiforgery="true" data-confirm="Delete the category @c.Name?"><button class="btn btn-danger-ghost btn-sm" type="submit">@Html.Icon("trash")Delete</button></form>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

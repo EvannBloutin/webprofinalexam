@@ -1,0 +1,55 @@
+@model ReservationsIndexVm
+@{
+    ViewData["Title"] = "Reservations";
+    ViewData["Active"] = "reservations";
+    var me = User.GetUserId();
+}
+<div class="ph">
+    <div><h1>@(Model.ScopeAll ? "All reservations" : "My reservations")</h1><p class="muted">Join the queue for a book with no free copy. When a copy comes back, the first person in line is notified here.</p></div>
+    @if (User.IsLibrarian())
+    {
+        <div class="seg"><a class="@(Model.ScopeAll ? "" : "is-on")" href="/reservations">Mine</a><a class="@(Model.ScopeAll ? "is-on" : "")" href="/reservations?scope=all">Everyone</a></div>
+    }
+</div>
+@if (Model.Items.Count == 0)
+{
+    <div class="empty empty-lg"><h2>No reservation</h2><p>When every copy of a book is on loan, use Reserve on its page.</p><a class="btn btn-primary" href="/books">Browse the catalogue</a></div>
+}
+else
+{
+    <div class="card table-wrap">
+        <table class="tbl">
+            <thead><tr><th>Book</th>@if (Model.ScopeAll){<th>Member</th>}<th>Reserved on</th><th>Status</th><th class="actions-h"><span class="sr">Actions</span></th></tr></thead>
+            <tbody>
+            @foreach (var r in Model.Items)
+            {
+                <tr>
+                    <td><div class="bcell"><a class="thumb" href="/books/@r.BookId"><partial name="_Cover" model="r.Cover" /></a>
+                        <span><a href="/books/@r.BookId"><strong>@r.BookTitle</strong></a><br><small class="muted">@r.BookAuthor</small></span></div></td>
+                    @if (Model.ScopeAll){<td>@r.UserName</td>}
+                    <td>@Fmt.Date(r.CreatedAt)</td>
+                    <td>
+                        @switch (r.Status)
+                        {
+                            case ReservationStatus.Ready: <span class="badge badge-hot">Ready to borrow</span> break;
+                            case ReservationStatus.Waiting: <span class="badge badge-warn">Waiting &middot; number @r.Position</span> break;
+                            case ReservationStatus.Fulfilled: <span class="badge badge-ok">Borrowed</span> break;
+                            default: <span class="badge badge-muted">Cancelled</span> break;
+                        }
+                    </td>
+                    <td class="row-actions">
+                        @if (r.Ready && r.UserId == me)
+                        {
+                            <form method="post" action="/books/@r.BookId/borrow" asp-antiforgery="true"><input type="hidden" name="back" value="/reservations"><button class="btn btn-primary btn-sm" type="submit">@Html.Icon("book")Borrow now</button></form>
+                        }
+                        @if (r.Open)
+                        {
+                            <form method="post" action="/reservations/@r.Id/cancel" asp-antiforgery="true" data-confirm="Cancel this reservation?"><input type="hidden" name="back" value="/reservations@(Model.ScopeAll ? "?scope=all" : "")"><button class="btn btn-ghost btn-sm" type="submit">Cancel</button></form>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}
